@@ -121,7 +121,7 @@ jobs:
           fi
 
       - name: Build standalone interactive dashboard for GitHub Pages
-        if: ${{ inputs.deploy_pages != false }}
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.deploy_pages == true }}
         run: |
           TODAY_HKT="$(date +%F)"
           python scripts/run_ab_crisis_alpha.py \
@@ -144,17 +144,17 @@ jobs:
           retention-days: 14
 
       - name: Configure GitHub Pages
-        if: ${{ inputs.deploy_pages != false }}
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.deploy_pages == true }}
         uses: actions/configure-pages@v5
 
       - name: Upload GitHub Pages artifact
-        if: ${{ inputs.deploy_pages != false }}
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.deploy_pages == true }}
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
 
   deploy-pages:
-    if: ${{ inputs.deploy_pages != false }}
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.deploy_pages == true }}
     needs: signal-and-build
     runs-on: ubuntu-latest
     environment:
