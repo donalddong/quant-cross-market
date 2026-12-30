@@ -1,0 +1,8 @@
+# Backend notification configuration used by daily_signal.py and scheduled runs.
+# API Key is NEVER stored in this YAML file; it is read from environment variable
+# RESEND_API_KEY (cloud credential card) or local 0600 secret file .env.notify.
+enabled: true
+to_email: "audientxxx@gmail.com"
+from_email: "Quant Signal <onboarding@resend.dev>"
+api_url: "https://api.resend.com/emails"
+account_mode: "both"   # unified | bucketed | both

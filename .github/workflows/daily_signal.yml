@@ -1,0 +1,152 @@
+name: Daily Cross-Market Quant Signal
+
+on:
+  schedule:
+    # 00:30 UTC Mon-Fri == 08:30 Hong Kong / Beijing Time (UTC+8)
+    - cron: "30 0 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      email_to:
+        description: "临时覆盖收件箱（留空则读取 config/notify.yaml 或 NOTIFY_EMAIL_TO 变量）"
+        required: false
+        default: ""
+      account_mode:
+        description: "推送账户视角"
+        type: choice
+        options:
+          - both
+          - bucketed
+          - unified
+        default: both
+      hk_us_source:
+        description: "港美股数据源"
+        type: choice
+        options:
+          - akshare
+          - yfinance
+        default: akshare
+      rebuild_dashboard:
+        description: "是否顺便重新生成最新交互看板（上传为 Artifact，可用于 GitHub Pages）"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily-quant-signal
+  cancel-in-progress: false
+
+jobs:
+  signal-and-notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Hong_Kong
+      TUSHARE_TOKEN: ${{ secrets.TUSHARE_TOKEN }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      NOTIFY_EMAIL_TO: ${{ inputs.email_to || vars.NOTIFY_EMAIL_TO }}
+      NOTIFY_FROM_EMAIL: ${{ vars.NOTIFY_FROM_EMAIL }}
+      NOTIFY_API_URL: ${{ vars.NOTIFY_API_URL }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "requirements.txt"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e . --no-build-isolation --no-deps
+
+      - name: Restore Parquet market data cache
+        uses: actions/cache@v4
+        with:
+          path: data_store
+          key: data-store-v1-${{ github.run_id }}
+          restore-keys: |
+            data-store-v1-
+
+      - name: Incremental market data sync (CN Tushare + HK/US)
+        run: |
+          HK_US_SRC="${{ inputs.hk_us_source || 'akshare' }}"
+          TODAY_HKT="$(date +%F)"
+          echo "Syncing B1 Crisis-Alpha universe through ${TODAY_HKT} (HK/US source: ${HK_US_SRC})..."
+          python scripts/sync_data.py \
+            --universe config/universe_crisis_alpha.yaml \
+            --hk-us-source "${HK_US_SRC}" \
+            --start 2019-06-01 \
+            --end "${TODAY_HKT}"
+
+      - name: Compute daily signals & push HTML email via Resend
+        run: |
+          ACCT_MODE="${{ inputs.account_mode || 'both' }}"
+          ARGS=(
+            --universe config/universe_crisis_alpha.yaml
+            --config config/strategy.yaml
+            --account-mode "${ACCT_MODE}"
+            --out reports/daily_signal_latest.txt
+          )
+          if [ -n "${RESEND_API_KEY}" ]; then
+            ARGS+=(--send-email --sync-note "GitHub Actions 自动增量同步 (UTC+8 $(date '+%F %H:%M'))")
+          else
+            echo "::warning::RESEND_API_KEY secret is not configured yet; skipping email dispatch and outputting checklist to Job Summary."
+          fi
+          python scripts/daily_signal.py "${ARGS[@]}"
+
+      - name: Publish checklist to GitHub Step Summary
+        if: always()
+        run: |
+          if [ -f reports/daily_signal_latest.txt ]; then
+            {
+              echo "## 跨市场量化每日信号清单 ($(date '+%F %H:%M') HKT)"
+              echo '```text'
+              cat reports/daily_signal_latest.txt
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Rebuild interactive A/B dashboard (optional)
+        if: ${{ inputs.rebuild_dashboard != false }}
+        run: |
+          TODAY_HKT="$(date +%F)"
+          python scripts/run_ab_crisis_alpha.py --end "${TODAY_HKT}" --report reports/quant_dashboard.html
+          mkdir -p _site
+          cp reports/quant_dashboard.html _site/index.html
+
+      - name: Upload daily reports artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-quant-reports-${{ github.run_number }}
+          path: |
+            reports/daily_signal_latest.txt
+            reports/quant_dashboard.html
+            reports/ab_crisis_alpha_comparison.csv
+          retention-days: 14
+
+      - name: Upload GitHub Pages artifact (if Pages enabled)
+        if: ${{ inputs.rebuild_dashboard != false && vars.ENABLE_GITHUB_PAGES == 'true' }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy-pages:
+    if: ${{ vars.ENABLE_GITHUB_PAGES == 'true' && inputs.rebuild_dashboard != false }}
+    needs: signal-and-notify
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy dashboard to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

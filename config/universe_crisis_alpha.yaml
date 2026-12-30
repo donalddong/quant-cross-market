@@ -1,0 +1,233 @@
+# Cross-Market Universe Configuration — Crisis-Alpha Enhanced Core Pool (B1)
+# Adds uncorrelated macro trend-following CTAs (DBMF, KMLM) and broad commodities (DBC)
+# to the Core ETF Rotation sleeve to protect against 2022-style stock-bond simultaneous drawdowns.
+
+benchmarks:
+  CN:
+    symbol: "510300.SH"
+    name: "沪深300ETF"
+    market: "CN"
+    currency: "CNY"
+    asset_type: "ETF"
+    lot_size: 100
+    yf_symbol: "510300.SS"
+    ts_code: "510300.SH"
+  HK:
+    symbol: "2800.HK"
+    name: "盈富基金"
+    market: "HK"
+    currency: "HKD"
+    asset_type: "ETF"
+    lot_size: 500
+    yf_symbol: "2800.HK"
+    futu_code: "HK.02800"
+  US:
+    symbol: "SPY"
+    name: "SPDR S&P 500 ETF"
+    market: "US"
+    currency: "USD"
+    asset_type: "ETF"
+    lot_size: 1
+    yf_symbol: "SPY"
+    futu_code: "US.SPY"
+
+defensive_assets:
+  global:
+    symbol: "SGOV"
+    name: "iShares 0-3 Month Treasury Bond ETF"
+    market: "US"
+    currency: "USD"
+    asset_type: "ETF"
+    lot_size: 1
+    yf_symbol: "SGOV"
+    futu_code: "US.SGOV"
+  CN:
+    symbol: "511010.SH"
+    name: "国债ETF"
+    market: "CN"
+    currency: "CNY"
+    asset_type: "ETF"
+    lot_size: 100
+    yf_symbol: "511010.SS"
+    ts_code: "511010.SH"
+
+# ------------------------------------------------------------------------------
+# Core Sleeve (50%): Global Multi-Asset + Crisis-Alpha ETF Rotation (13 ETFs)
+# ------------------------------------------------------------------------------
+core_etfs:
+  # US Equities
+  - symbol: "SPY"
+    name: "标普500ETF"
+    market: "US"
+    currency: "USD"
+    asset_type: "ETF"
+    sector: "US_BROAD"
+    lot_size: 1
+    yf_symbol: "SPY"
+    futu_code: "US.SPY"
+  - symbol: "QQQ"
+    name: "纳指100ETF"
+    market: "US"
+    currency: "USD"
+    asset_type: "ETF"
+    sector: "US_TECH"
+    lot_size: 1
+    yf_symbol: "QQQ"
+    futu_code: "US.QQQ"
+  # HK Equities
+  - symbol: "2800.HK"
+    name: "盈富基金(恒指)"
+    market: "HK"
+    currency: "HKD"
+    asset_type: "ETF"
+    sector: "HK_BROAD"
+    lot_size: 500
+    yf_symbol: "2800.HK"
+    futu_code: "HK.02800"
+  - symbol: "3033.HK"
+    name: "南方恒生科技ETF"
+    market: "HK"
+    currency: "HKD"
+    asset_type: "ETF"
+    sector: "HK_TECH"
+    lot_size: 200
+    yf_symbol: "3033.HK"
+    futu_code: "HK.03033"
+  # CN Equities (A-share onshore ETFs)
+  - symbol: "510300.SH"
+    name: "沪深300ETF"
+    market: "CN"
+    currency: "CNY"
+    asset_type: "ETF"
+    sector: "CN_BROAD"
+    lot_size: 100
+    yf_symbol: "510300.SS"
+    ts_code: "510300.SH"
+  - symbol: "510880.SH"
+    name: "红利ETF"
+    market: "CN"
+    currency: "CNY"
+    asset_type: "ETF"
+    sector: "CN_DIVIDEND"
+    lot_size: 100
+    yf_symbol: "510880.SS"
+    ts_code: "510880.SH"
+  - symbol: "159915.SZ"
+    name: "创业板ETF"
+    market: "CN"
+    currency: "CNY"
+    asset_type: "ETF"
+    sector: "CN_GROWTH"
+    lot_size: 100
+    yf_symbol: "159915.SZ"
+    ts_code: "159915.SZ"
+  # Cross-Asset Diversifiers (Gold & Bonds)
+  - symbol: "GLD"
+    name: "SPDR黄金ETF"
+    market: "US"
+    currency: "USD"
+    asset_type: "ETF"
+    sector: "GOLD"
+    lot_size: 1
+    yf_symbol: "GLD"
+    futu_code: "US.GLD"
+  - symbol: "TLT"
+    name: "美国20年+国债ETF"
+    market: "US"
+    currency: "USD"
+    asset_type: "ETF"
+    sector: "US_BOND"
+    lot_size: 1
+    yf_symbol: "TLT"
+    futu_code: "US.TLT"
+  - symbol: "511010.SH"
+    name: "上证5年期国债ETF"
+    market: "CN"
+    currency: "CNY"
+    asset_type: "ETF"
+    sector: "CN_BOND"
+    lot_size: 100
+    yf_symbol: "511010.SS"
+    ts_code: "511010.SH"
+  # Crisis-Alpha & Inflation-Hedge Diversifiers (CTA Managed Futures + Broad Commodities)
+  - symbol: "DBMF"
+    name: "DBi管理期货CTA ETF"
+    market: "US"
+    currency: "USD"
+    asset_type: "ETF"
+    sector: "CTA"
+    lot_size: 1
+    yf_symbol: "DBMF"
+    futu_code: "US.DBMF"
+  - symbol: "KMLM"
+    name: "Mount Lucas趋势CTA ETF"
+    market: "US"
+    currency: "USD"
+    asset_type: "ETF"
+    sector: "CTA"
+    lot_size: 1
+    yf_symbol: "KMLM"
+    futu_code: "US.KMLM"
+  - symbol: "DBC"
+    name: "大宗商品综合ETF"
+    market: "US"
+    currency: "USD"
+    asset_type: "ETF"
+    sector: "COMMODITY"
+    lot_size: 1
+    yf_symbol: "DBC"
+    futu_code: "US.DBC"
+
+# ------------------------------------------------------------------------------
+# Satellite Sleeve (50%): Cross-Market Liquid Leaders & Sector ETFs (44 symbols)
+# ------------------------------------------------------------------------------
+satellite_pool:
+  # --- US Leaders & Sector ETFs (16) ---
+  - {symbol: "AAPL", name: "Apple", market: "US", currency: "USD", asset_type: "STOCK", sector: "US_TECH", lot_size: 1, yf_symbol: "AAPL", futu_code: "US.AAPL"}
+  - {symbol: "MSFT", name: "Microsoft", market: "US", currency: "USD", asset_type: "STOCK", sector: "US_TECH", lot_size: 1, yf_symbol: "MSFT", futu_code: "US.MSFT"}
+  - {symbol: "NVDA", name: "NVIDIA", market: "US", currency: "USD", asset_type: "STOCK", sector: "US_SEMI", lot_size: 1, yf_symbol: "NVDA", futu_code: "US.NVDA"}
+  - {symbol: "AMZN", name: "Amazon", market: "US", currency: "USD", asset_type: "STOCK", sector: "US_CONS", lot_size: 1, yf_symbol: "AMZN", futu_code: "US.AMZN"}
+  - {symbol: "GOOGL", name: "Alphabet", market: "US", currency: "USD", asset_type: "STOCK", sector: "US_TECH", lot_size: 1, yf_symbol: "GOOGL", futu_code: "US.GOOGL"}
+  - {symbol: "META", name: "Meta", market: "US", currency: "USD", asset_type: "STOCK", sector: "US_TECH", lot_size: 1, yf_symbol: "META", futu_code: "US.META"}
+  - {symbol: "TSLA", name: "Tesla", market: "US", currency: "USD", asset_type: "STOCK", sector: "US_AUTO", lot_size: 1, yf_symbol: "TSLA", futu_code: "US.TSLA"}
+  - {symbol: "AVGO", name: "Broadcom", market: "US", currency: "USD", asset_type: "STOCK", sector: "US_SEMI", lot_size: 1, yf_symbol: "AVGO", futu_code: "US.AVGO"}
+  - {symbol: "LLY", name: "Eli Lilly", market: "US", currency: "USD", asset_type: "STOCK", sector: "US_HEALTH", lot_size: 1, yf_symbol: "LLY", futu_code: "US.LLY"}
+  - {symbol: "JPM", name: "JPMorgan", market: "US", currency: "USD", asset_type: "STOCK", sector: "US_FIN", lot_size: 1, yf_symbol: "JPM", futu_code: "US.JPM"}
+  - {symbol: "XOM", name: "ExxonMobil", market: "US", currency: "USD", asset_type: "STOCK", sector: "US_ENERGY", lot_size: 1, yf_symbol: "XOM", futu_code: "US.XOM"}
+  - {symbol: "COST", name: "Costco", market: "US", currency: "USD", asset_type: "STOCK", sector: "US_CONS", lot_size: 1, yf_symbol: "COST", futu_code: "US.COST"}
+  - {symbol: "SMH", name: "半导体ETF", market: "US", currency: "USD", asset_type: "ETF", sector: "US_SEMI", lot_size: 1, yf_symbol: "SMH", futu_code: "US.SMH"}
+  - {symbol: "XLE", name: "美股能源ETF", market: "US", currency: "USD", asset_type: "ETF", sector: "US_ENERGY", lot_size: 1, yf_symbol: "XLE", futu_code: "US.XLE"}
+  - {symbol: "XLF", name: "美股金融ETF", market: "US", currency: "USD", asset_type: "ETF", sector: "US_FIN", lot_size: 1, yf_symbol: "XLF", futu_code: "US.XLF"}
+  - {symbol: "XLV", name: "美股医疗ETF", market: "US", currency: "USD", asset_type: "ETF", sector: "US_HEALTH", lot_size: 1, yf_symbol: "XLV", futu_code: "US.XLV"}
+
+  # --- HK Liquid Leaders & Sector ETFs (12) ---
+  - {symbol: "0700.HK", name: "腾讯控股", market: "HK", currency: "HKD", asset_type: "STOCK", sector: "HK_TECH", lot_size: 100, yf_symbol: "0700.HK", futu_code: "HK.00700"}
+  - {symbol: "9988.HK", name: "阿里巴巴-W", market: "HK", currency: "HKD", asset_type: "STOCK", sector: "HK_TECH", lot_size: 100, yf_symbol: "9988.HK", futu_code: "HK.09988"}
+  - {symbol: "3690.HK", name: "美团-W", market: "HK", currency: "HKD", asset_type: "STOCK", sector: "HK_TECH", lot_size: 100, yf_symbol: "3690.HK", futu_code: "HK.03690"}
+  - {symbol: "1810.HK", name: "小米集团-W", market: "HK", currency: "HKD", asset_type: "STOCK", sector: "HK_TECH", lot_size: 200, yf_symbol: "1810.HK", futu_code: "HK.01810"}
+  - {symbol: "1211.HK", name: "比亚迪股份", market: "HK", currency: "HKD", asset_type: "STOCK", sector: "HK_AUTO", lot_size: 500, yf_symbol: "1211.HK", futu_code: "HK.01211"}
+  - {symbol: "0883.HK", name: "中国海洋石油", market: "HK", currency: "HKD", asset_type: "STOCK", sector: "HK_ENERGY", lot_size: 1000, yf_symbol: "0883.HK", futu_code: "HK.00883"}
+  - {symbol: "0941.HK", name: "中国移动", market: "HK", currency: "HKD", asset_type: "STOCK", sector: "HK_TELECOM", lot_size: 500, yf_symbol: "0941.HK", futu_code: "HK.00941"}
+  - {symbol: "0005.HK", name: "汇丰控股", market: "HK", currency: "HKD", asset_type: "STOCK", sector: "HK_FIN", lot_size: 400, yf_symbol: "0005.HK", futu_code: "HK.00005"}
+  - {symbol: "1299.HK", name: "友邦保险", market: "HK", currency: "HKD", asset_type: "STOCK", sector: "HK_FIN", lot_size: 200, yf_symbol: "1299.HK", futu_code: "HK.01299"}
+  - {symbol: "0981.HK", name: "中芯国际", market: "HK", currency: "HKD", asset_type: "STOCK", sector: "HK_SEMI", lot_size: 500, yf_symbol: "0981.HK", futu_code: "HK.00981"}
+  - {symbol: "2899.HK", name: "紫金矿业", market: "HK", currency: "HKD", asset_type: "STOCK", sector: "HK_METAL", lot_size: 2000, yf_symbol: "2899.HK", futu_code: "HK.02899"}
+  - {symbol: "3067.HK", name: "安硕恒生科技", market: "HK", currency: "HKD", asset_type: "ETF", sector: "HK_TECH", lot_size: 100, yf_symbol: "3067.HK", futu_code: "HK.03067"}
+
+  # --- CN A-Share Leaders & Sector ETFs (16) ---
+  - {symbol: "600519.SH", name: "贵州茅台", market: "CN", currency: "CNY", asset_type: "STOCK", sector: "CN_CONS", lot_size: 100, yf_symbol: "600519.SS", ts_code: "600519.SH"}
+  - {symbol: "300750.SZ", name: "宁德时代", market: "CN", currency: "CNY", asset_type: "STOCK", sector: "CN_NEWENERGY", lot_size: 100, yf_symbol: "300750.SZ", ts_code: "300750.SZ"}
+  - {symbol: "600036.SH", name: "招商银行", market: "CN", currency: "CNY", asset_type: "STOCK", sector: "CN_FIN", lot_size: 100, yf_symbol: "600036.SS", ts_code: "600036.SH"}
+  - {symbol: "601318.SH", name: "中国平安", market: "CN", currency: "CNY", asset_type: "STOCK", sector: "CN_FIN", lot_size: 100, yf_symbol: "601318.SS", ts_code: "601318.SH"}
+  - {symbol: "600900.SH", name: "长江电力", market: "CN", currency: "CNY", asset_type: "STOCK", sector: "CN_UTILITY", lot_size: 100, yf_symbol: "600900.SS", ts_code: "600900.SH"}
+  - {symbol: "601899.SH", name: "紫金矿业", market: "CN", currency: "CNY", asset_type: "STOCK", sector: "CN_METAL", lot_size: 100, yf_symbol: "601899.SS", ts_code: "601899.SH"}
+  - {symbol: "000333.SZ", name: "美的集团", market: "CN", currency: "CNY", asset_type: "STOCK", sector: "CN_CONS", lot_size: 100, yf_symbol: "000333.SZ", ts_code: "000333.SZ"}
+  - {symbol: "002594.SZ", name: "比亚迪", market: "CN", currency: "CNY", asset_type: "STOCK", sector: "CN_AUTO", lot_size: 100, yf_symbol: "002594.SZ", ts_code: "002594.SZ"}
+  - {symbol: "600276.SH", name: "恒瑞医药", market: "CN", currency: "CNY", asset_type: "STOCK", sector: "CN_HEALTH", lot_size: 100, yf_symbol: "600276.SS", ts_code: "600276.SH"}
+  - {symbol: "300308.SZ", name: "中际旭创", market: "CN", currency: "CNY", asset_type: "STOCK", sector: "CN_TECH", lot_size: 100, yf_symbol: "300308.SZ", ts_code: "300308.SZ"}
+  - {symbol: "601088.SH", name: "中国神华", market: "CN", currency: "CNY", asset_type: "STOCK", sector: "CN_ENERGY", lot_size: 100, yf_symbol: "601088.SS", ts_code: "601088.SH"}
+  - {symbol: "002475.SZ", name: "立讯精密", market: "CN", currency: "CNY", asset_type: "STOCK", sector: "CN_TECH", lot_size: 100, yf_symbol: "002475.SZ", ts_code: "002475.SZ"}
+  - {symbol: "512480.SH", name: "半导体ETF", market: "CN", currency: "CNY", asset_type: "ETF", sector: "CN_SEMI", lot_size: 100, yf_symbol: "512480.SS", ts_code: "512480.SH"}
+  - {symbol: "512660.SH", name: "军工ETF", market: "CN", currency: "CNY", asset_type: "ETF", sector: "CN_DEFENSE", lot_size: 100, yf_symbol: "512660.SS", ts_code: "512660.SH"}
+  - {symbol: "512010.SH", name: "医药ETF", market: "CN", currency: "CNY", asset_type: "ETF", sector: "CN_HEALTH", lot_size: 100, yf_symbol: "512010.SS", ts_code: "512010.SH"}
+  - {symbol: "518880.SH", name: "黄金ETF", market: "CN", currency: "CNY", asset_type: "ETF", sector: "GOLD", lot_size: 100, yf_symbol: "518880.SS", ts_code: "518880.SH"}
