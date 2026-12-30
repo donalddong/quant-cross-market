@@ -1696,11 +1696,13 @@ function renderEmailPreview() {
       `</tbody></table>`
     : `<div class="text-[var(--muted-foreground)]">当前空仓。</div>`;
 
-  const topCore = (DATA.core_scanner || []).slice(0, 5).map((c) => `
-    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono">
-      <span>${c.symbol}</span>
-      <span class="${(c.score || 0) >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${(c.score || 0) >= 0 ? "+" : ""}${(c.score || 0).toFixed(3)}</span>
-      <span class="${c.trend_ok ? "text-[var(--success)]" : "text-[var(--error)]"}">${c.trend_ok ? "MA60✓" : "跌破"}</span>
+  const topCore = (DATA.core_scanner || []).slice(0, 10).map((c, idx) => `
+    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[11px]">
+      <span class="font-mono text-[var(--muted-foreground)]">#${idx + 1}</span>
+      <span class="font-mono font-semibold text-[var(--foreground)]">${c.symbol}</span>
+      <span class="text-[var(--foreground)]">${c.name || ""}</span>
+      <span class="font-mono font-medium ${(c.score || 0) >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${(c.score || 0) >= 0 ? "+" : ""}${(c.score || 0).toFixed(3)}</span>
+      <span class="font-mono ${c.trend_ok ? "text-[var(--success)]" : "text-[var(--error)]"}">${c.trend_ok ? "MA60✓" : "跌破"}</span>
     </span>
   `).join("");
 
@@ -1728,7 +1730,7 @@ function renderEmailPreview() {
       ${posHtml}
     </div>
     <div class="rounded-lg bg-[var(--card)] border border-[var(--border)] p-3 space-y-2">
-      <div class="font-semibold text-[var(--foreground)]">核心抗滞胀 ETF 动量前 5</div>
+      <div class="font-semibold text-[var(--foreground)]">核心抗滞胀 ETF 动量前 10（代码 + 名称）</div>
       <div class="flex flex-wrap gap-1.5">${topCore}</div>
     </div>
   `;
