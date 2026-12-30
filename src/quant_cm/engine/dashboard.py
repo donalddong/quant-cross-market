@@ -322,20 +322,83 @@ def build_dashboard_payload(
     }
 
 
-def render_dashboard_html(payload: dict[str, Any]) -> str:
-    """Render a self-contained, CSP-safe interactive HTML dashboard from telemetry payload."""
+STANDALONE_THEME_CSS = r"""
+  :root {
+    --background: #f8fafc;
+    --card: #ffffff;
+    --content: #f1f5f9;
+    --border: #e2e8f0;
+    --foreground: #0f172a;
+    --muted-foreground: #64748b;
+    --primary: #2563eb;
+    --primary-foreground: #ffffff;
+    --success: #16a34a;
+    --warning: #d97706;
+    --error: #dc2626;
+    --chart-1: #2563eb;
+    --chart-2: #16a34a;
+    --chart-3: #ea580c;
+    --chart-4: #9333ea;
+    --chart-5: #0891b2;
+    --chart-6: #e11d48;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: #0b1120;
+      --card: #111827;
+      --content: #1e293b;
+      --border: #334155;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #f87171;
+      --chart-1: #60a5fa;
+      --chart-2: #4ade80;
+      --chart-3: #fb923c;
+      --chart-4: #c084fc;
+      --chart-5: #22d3ee;
+      --chart-6: #fb7185;
+    }
+  }
+"""
+
+
+def render_dashboard_html(payload: dict[str, Any], standalone_theme: bool = False) -> str:
+    """Render a self-contained interactive HTML dashboard from telemetry payload.
+
+    Set standalone_theme=True when hosting on GitHub Pages or opening directly in a browser
+    outside an iframe host that injects semantic theme CSS variables.
+    """
     data_json = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-    return DASHBOARD_HTML_TEMPLATE.replace("__DASHBOARD_DATA_JSON__", data_json)
+    html = DASHBOARD_HTML_TEMPLATE.replace("__DASHBOARD_DATA_JSON__", data_json)
+    if standalone_theme:
+        html = html.replace(
+            '<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>',
+            '<script src="https://cdn.tailwindcss.com"></script>',
+        )
+        html = html.replace(
+            "<style>\n  * { box-sizing: border-box; }",
+            f"<style>{STANDALONE_THEME_CSS}\n  * {{ box-sizing: border-box; }}",
+        )
+    return html
 
 
-def save_dashboard(payload: dict[str, Any], html_path: str | Path, json_path: str | Path | None = None) -> Path:
+def save_dashboard(
+    payload: dict[str, Any],
+    html_path: str | Path,
+    json_path: str | Path | None = None,
+    standalone_theme: bool = False,
+) -> Path:
     html_path = Path(html_path)
     html_path.parent.mkdir(parents=True, exist_ok=True)
     if json_path is not None:
         jp = Path(json_path)
         jp.parent.mkdir(parents=True, exist_ok=True)
         jp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    html = render_dashboard_html(payload)
+    html = render_dashboard_html(payload, standalone_theme=standalone_theme)
     html_path.write_text(html, encoding="utf-8")
     return html_path
 

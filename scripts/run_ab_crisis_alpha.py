@@ -68,6 +68,16 @@ def main() -> None:
     parser.add_argument("--start", default="2020-01-02")
     parser.add_argument("--end", default="2026-12-29")
     parser.add_argument("--report", default=str(PROJECT_ROOT / "reports" / "quant_dashboard.html"))
+    parser.add_argument(
+        "--featured-only",
+        action="store_true",
+        help="Run only the 6 featured dashboard variants (3x faster for CI / GitHub Actions)",
+    )
+    parser.add_argument(
+        "--standalone-pages",
+        action="store_true",
+        help="Inject standalone Light/Dark CSS theme and global Tailwind CDN for GitHub Pages hosting",
+    )
     args = parser.parse_args()
 
     base_u = load_universe(args.universe)
@@ -75,9 +85,13 @@ def main() -> None:
     base_cfg.backtest.start_date = args.start
     base_cfg.backtest.end_date = args.end
 
-    # Load unified superset dataset so calendar and FX are 100% identical across A and B groups
-    super_u = make_treatment_universe(base_u, ["DBMF", "KMLM", "DBC", "UUP"])
+    # Load unified superset dataset (include UUP only if present locally)
     store = LocalDataStore(args.data_dir)
+    extra_syms = ["DBMF", "KMLM", "DBC"]
+    has_uup = not store.load_symbol("UUP").empty
+    if has_uup:
+        extra_syms.append("UUP")
+    super_u = make_treatment_universe(base_u, extra_syms)
     ds = store.load_aligned_dataset(
         universe=super_u,
         start_date=args.start,
@@ -96,8 +110,9 @@ def main() -> None:
         ("A_原核心池(10只)", []),
         ("B1_CTA+商品(+DBMF/KMLM/DBC)", ["DBMF", "KMLM", "DBC"]),
         ("B2_CTA+商品+能源(+XLE)", ["DBMF", "KMLM", "DBC", "XLE"]),
-        ("B3_CTA+商品+美元(+UUP)", ["DBMF", "KMLM", "DBC", "UUP"]),
     ]
+    if has_uup:
+        groups.append(("B3_CTA+商品+美元(+UUP)", ["DBMF", "KMLM", "DBC", "UUP"]))
 
     def _cfg_core_only(c):
         c.portfolio.core_target_weight = 1.0
@@ -123,11 +138,28 @@ def main() -> None:
         ("50/50突破(分池)", _cfg_bucketed_breakout),
     ]
 
+    third_spec = (
+        ("50/50突破波段", "B3_CTA+商品+美元(+UUP)", "[实验组B3] 50%抗滞胀(+美元) + 50%突破波段")
+        if has_uup
+        else ("50/50混合波段", "B1_CTA+商品(+DBMF/KMLM/DBC)", "[实验组B1-混合] 50%抗滞胀轮动 + 50%混合波段")
+    )
+    featured_specs = [
+        ("50/50突破波段", "B1_CTA+商品(+DBMF/KMLM/DBC)", "[实验组B1] 50%抗滞胀轮动 + 50%突破波段"),
+        ("50/50突破波段", "A_原核心池(10只)", "[对照组A] 50%原核心轮动 + 50%突破波段"),
+        third_spec,
+        ("50/50突破(分池)", "B1_CTA+商品(+DBMF/KMLM/DBC)", "[实验组B1-分池] 双账户 50%抗滞胀 + 50%突破"),
+        ("100%核心轮动", "B1_CTA+商品(+DBMF/KMLM/DBC)", "[实验组B1] 100%抗滞胀核心ETF轮动"),
+        ("100%核心轮动", "A_原核心池(10只)", "[对照组A] 100%原核心ETF轮动"),
+    ]
+    featured_keys = {(m_k, g_k) for m_k, g_k, _ in featured_specs}
+
     matrix_rows: list[dict] = []
     run_map: dict[tuple[str, str], tuple[BacktestResult, PerformanceSummary]] = {}
 
     for m_label, mutator in modes:
         for g_label, add_syms in groups:
+            if args.featured_only and (m_label, g_label) not in featured_keys:
+                continue
             u = make_treatment_universe(base_u, add_syms)
             cfg = copy.deepcopy(base_cfg)
             mutator(cfg)
@@ -170,15 +202,6 @@ def main() -> None:
     comp_df.to_csv(out_csv, index=False)
     print(f"\n完整 A/B 对照表已保存: {out_csv}")
 
-    # Build upgraded interactive dashboard featuring side-by-side A/B variants (6 key series)
-    featured_specs = [
-        ("50/50突破波段", "B1_CTA+商品(+DBMF/KMLM/DBC)", "[实验组B1] 50%抗滞胀轮动 + 50%突破波段"),
-        ("50/50突破波段", "A_原核心池(10只)", "[对照组A] 50%原核心轮动 + 50%突破波段"),
-        ("50/50突破波段", "B3_CTA+商品+美元(+UUP)", "[实验组B3] 50%抗滞胀(+美元) + 50%突破波段"),
-        ("50/50突破(分池)", "B1_CTA+商品(+DBMF/KMLM/DBC)", "[实验组B1-分池] 双账户 50%抗滞胀 + 50%突破"),
-        ("100%核心轮动", "B1_CTA+商品(+DBMF/KMLM/DBC)", "[实验组B1] 100%抗滞胀核心ETF轮动"),
-        ("100%核心轮动", "A_原核心池(10只)", "[对照组A] 100%原核心ETF轮动"),
-    ]
     dash_results: list[BacktestResult] = []
     dash_summaries: list[PerformanceSummary] = []
     for m_key, g_key, display_name in featured_specs:
@@ -205,8 +228,13 @@ def main() -> None:
     )
     report_path = Path(args.report)
     json_path = report_path.parent / "dashboard_data.json"
-    save_dashboard(payload, html_path=report_path, json_path=json_path)
-    print(f"A/B 对照可视化看板已更新: {report_path}")
+    save_dashboard(
+        payload,
+        html_path=report_path,
+        json_path=json_path,
+        standalone_theme=args.standalone_pages,
+    )
+    print(f"A/B 对照可视化看板已更新: {report_path} (standalone_pages={args.standalone_pages})")
 
 
 if __name__ == "__main__":

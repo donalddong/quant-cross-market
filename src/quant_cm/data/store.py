@@ -130,45 +130,56 @@ class LocalDataStore:
         all_insts = universe.all_instruments
 
         for symbol, inst in all_insts.items():
-            chosen = next((p for p in providers if p.supports(inst)), None)
-            if chosen is None:
+            supporting = [p for p in providers if p.supports(inst)]
+            if not supporting:
                 status[symbol] = "SKIPPED (no provider)"
                 logger.warning("No provider supports %s (%s)", symbol, inst.market)
                 continue
 
-            # For safety on corporate actions (splits/dividends), pull full window when force_full=True
-            # or when symbol doesn't exist yet; incremental pulls last 15 days overlap.
-            fetch_start = start_date
-            if not force_full and self._symbol_path(symbol).exists():
-                existing = self.load_symbol(symbol)
-                if not existing.empty and str(existing["source"].iloc[0]) == chosen.name:
-                    last_dt = existing["date"].max()
-                    # Re-fetch full range if existing series starts much later than requested
-                    if existing["date"].min() <= pd.Timestamp(start_date) + pd.Timedelta(days=14):
+            existing_path = self._symbol_path(symbol)
+            existing_df = self.load_symbol(symbol) if (not force_full and existing_path.exists()) else pd.DataFrame()
+            existing_src = str(existing_df["source"].iloc[0]) if not existing_df.empty else None
+
+            # Keep single-source consistency when an existing series is already cached;
+            # on first-time sync, allow fallback across supporting providers if primary fails.
+            candidates = (
+                [p for p in supporting if p.name == existing_src] or supporting[:1]
+                if existing_src
+                else supporting
+            )
+
+            last_msg = "EMPTY"
+            for chosen in candidates:
+                fetch_start = start_date
+                if not force_full and not existing_df.empty and existing_src == chosen.name:
+                    last_dt = existing_df["date"].max()
+                    if existing_df["date"].min() <= pd.Timestamp(start_date) + pd.Timedelta(days=14):
                         fetch_start = (last_dt - pd.Timedelta(days=15)).strftime("%Y-%m-%d")
 
-            try:
-                df = chosen.fetch_ohlcv(inst, fetch_start, end_date)
-                if df.empty:
-                    status[symbol] = f"EMPTY ({chosen.name})"
-                else:
-                    # If incremental fetch detected adj_factor drift at overlap, pull full history cleanly
-                    if fetch_start != start_date and self._symbol_path(symbol).exists():
-                        existing = self.load_symbol(symbol)
-                        overlap = existing.merge(df[["date", "adj_factor"]], on="date", suffixes=("_old", "_new"))
+                try:
+                    df = chosen.fetch_ohlcv(inst, fetch_start, end_date)
+                    if df.empty:
+                        last_msg = f"EMPTY ({chosen.name})"
+                        continue
+
+                    if fetch_start != start_date and not existing_df.empty:
+                        overlap = existing_df.merge(df[["date", "adj_factor"]], on="date", suffixes=("_old", "_new"))
                         if not overlap.empty:
                             max_diff = (overlap["adj_factor_old"] - overlap["adj_factor_new"]).abs().max()
                             if max_diff > 1e-4:
                                 logger.info("Adjustment factor changed for %s; re-fetching full history.", symbol)
                                 df = chosen.fetch_ohlcv(inst, start_date, end_date)
                                 self.save_symbol(df, merge_existing=False)
-                                status[symbol] = f"REFRESHED ({chosen.name}, {len(df)} rows)"
-                                continue
+                                last_msg = f"REFRESHED ({chosen.name}, {len(df)} rows)"
+                                break
                     self.save_symbol(df, merge_existing=(fetch_start != start_date))
-                    status[symbol] = f"OK ({chosen.name}, {len(df)} rows)"
-            except Exception as exc:
-                status[symbol] = f"ERROR ({chosen.name}: {exc})"
-                logger.exception("Failed fetching %s via %s", symbol, chosen.name)
+                    last_msg = f"OK ({chosen.name}, {len(df)} rows)"
+                    break
+                except Exception as exc:
+                    last_msg = f"ERROR ({chosen.name}: {exc})"
+                    logger.warning("Failed fetching %s via %s: %s", symbol, chosen.name, exc)
+
+            status[symbol] = last_msg
 
         currencies = sorted({i.currency for i in all_insts.values()})
         fx_df = fx_provider.fetch_fx(currencies, start_date, end_date)
