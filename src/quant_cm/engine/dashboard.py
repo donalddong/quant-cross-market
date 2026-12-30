@@ -1759,7 +1759,7 @@ function renderEmailPreview() {
       `</tbody></table>`
     : `<div class="text-[var(--muted-foreground)]">当前空仓。</div>`;
 
-  const topCore = (DATA.core_scanner || []).slice(0, 10).map((c, idx) => `
+  const topCore = (DATA.core_scanner || []).slice(0, 5).map((c, idx) => `
     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[11px]">
       <span class="font-mono text-[var(--muted-foreground)]">#${idx + 1}</span>
       <span class="font-mono font-semibold text-[var(--foreground)]">${c.symbol}</span>
@@ -1793,7 +1793,7 @@ function renderEmailPreview() {
       ${posHtml}
     </div>
     <div class="rounded-lg bg-[var(--card)] border border-[var(--border)] p-3 space-y-2">
-      <div class="font-semibold text-[var(--foreground)]">核心抗滞胀 ETF 动量前 10（代码 + 名称）</div>
+      <div class="font-semibold text-[var(--foreground)]">核心抗滞胀 ETF 动量前 5（代码 + 名称 · Top 3 入选）</div>
       <div class="flex flex-wrap gap-1.5">${topCore}</div>
     </div>
   `;

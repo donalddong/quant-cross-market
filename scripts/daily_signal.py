@@ -150,10 +150,10 @@ def build_signal_report(
     else:
         lines.append("  无新调仓信号，下一交易日维持当前持仓即可。")
 
-    # 3. Core ETF Momentum Ranking (Top 10)
-    lines.append("\n[3. 核心抗滞胀 ETF 池动量前 10 排名 (Slope×R² · Top 3 入选)]")
+    # 3. Core ETF Momentum Ranking (Top 5)
+    lines.append("\n[3. 核心抗滞胀 ETF 池动量前 5 排名 (Slope×R² · Top 3 入选)]")
     core_rows = []
-    for sym, sc in sorted(core_sig.scores.items(), key=lambda kv: kv[1], reverse=True)[:10]:
+    for sym, sc in sorted(core_sig.scores.items(), key=lambda kv: kv[1], reverse=True)[:5]:
         inst = universe.get(sym)
         raw_p = float(dataset.raw_close.at[last_date, sym])
         t_ok = bool(core_strat._trend_ok.at[last_date, sym]) if core_strat._trend_ok is not None else False

@@ -234,7 +234,7 @@ def build_signal_email_html(
 
     core_html = _render_html_table(
         ["代码", "名称", "类别", "最新价", "动量分", "MA60趋势", "20日波动", "目标权重"],
-        primary.get("core_ranking", [])[:10],
+        primary.get("core_ranking", [])[:5],
         "暂无核心 ETF 排名数据。",
     )
     watch_html = _render_html_table(
@@ -263,7 +263,7 @@ def build_signal_email_html(
     {mode_blocks}
 
     <div style="margin-top:18px;padding:18px;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;">
-      <h2 style="margin:0 0 6px 0;font-size:15px;color:#0f172a;">核心抗滞胀 ETF 动量前 10（代码 + 名称 · Top 3 入选）</h2>
+      <h2 style="margin:0 0 6px 0;font-size:15px;color:#0f172a;">核心抗滞胀 ETF 动量前 5（代码 + 名称 · Top 3 入选）</h2>
       {core_html}
       <h2 style="margin:18px 0 6px 0;font-size:15px;color:#0f172a;">卫星池右侧突破雷达（多头排列 + RS&gt;0 · Top 6）</h2>
       {watch_html}
